@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Sign in · Schola{% endblock %}
+{% block content %}<section class="panel narrow"><h1>Sign in</h1>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>AUI identifier<input name="email" type="email" placeholder="username@aui.ma" autocomplete="username" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Sign in</button></form><p><a href="{{ url_for('auth.register') }}">Create a student account</a></p>
+</section>{% endblock %}
