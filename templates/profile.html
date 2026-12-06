@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block content %}<section class="panel"><h1>{{ user.per_fname }} {{ user.per_lname }}</h1>
+<dl><dt>Account</dt><dd>{{ user.role|capitalize }}</dd><dt>Sign-in identifier</dt><dd>{{ user.username }}@aui.ma</dd>
+<dt>Contact email</dt><dd>{{ user.email }}</dd>
+{% if user.role == 'student' %}<dt>Student number</dt><dd>{{ user.student_number }}</dd><dt>Major</dt><dd>{{ user.std_major or 'Unspecified' }}</dd>
+{% else %}<dt>Department</dt><dd>{{ user.department }}</dd><dt>Speciality</dt><dd>{{ user.tch_speciality or 'Unspecified' }}</dd>{% endif %}</dl>
+{% if user.role == 'teacher' %}<a href="{{ url_for('hints.studio') }}">Open hint studio</a>{% endif %}</section>{% endblock %}
