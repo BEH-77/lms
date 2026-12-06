@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Schola{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header><a class="brand" href="{{ url_for('home') }}">Schola</a>
+{% set account = current_user() %}
+{% if account %}<nav aria-label="Main navigation">
+{% set links = [('/student','Dashboard'),('/student/courses','My courses'),('/student/catalog','Catalog'),('/student/assignments','Assignments'),('/student/grades','Grades')] if account.role == 'student' else [('/teacher','Dashboard'),('/teacher/courses','Courses'),('/teacher/questions','Questions'),('/teacher/assignments','Assignments'),('/teacher/grading','Grading'),('/teacher/hints','Hints'),('/teacher/analytics','Analytics')] %}
+{% for path,label in links if path in available_paths %}<a href="{{ path }}">{{ label }}</a>{% endfor %}
+<a href="{{ url_for('auth.profile') }}">Profile</a>
+<form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Sign out</button></form>
+</nav>{% endif %}</header>
+<main>{% for category,message in get_flashed_messages(with_categories=true) %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+{% block content %}{% if error_text %}<h1>Request {{ error_code }}</h1><p>{{ error_text }}</p><a href="{{ url_for('home') }}">Return home</a>{% endif %}{% endblock %}</main></body></html>
