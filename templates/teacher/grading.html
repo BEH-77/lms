@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Grading | Schola{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>{% if detail %}Review submission{% else %}Grading dashboard{% endif %}</h1>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if detail %}
+    <p><strong>{{ submission.per_fname }} {{ submission.per_lname }}</strong>
+       · {{ submission.course_title }} · {{ submission.assignment_title }}</p>
+    <p>Status: {{ submission.status }} |
+       Assignment score: {{ submission.final_score if submission.final_score is not none else "Not finalized" }}
+       / {{ submission.maximum_score }}</p>
+
+    <form method="post"
+          action="{{ url_for('analytics.auto_grade_objective', submission_id=submission.submission_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ analytics_csrf_token() }}">
+      <button type="submit">Auto-grade MCQ and exact short answers</button>
+    </form>
+
+    <h2>Question attempts</h2>
+    {% for attempt in attempts %}
+      <section class="card">
+        <h3>Question {{ attempt.question_id }} · {{ attempt.question_type }}</h3>
+        <p>{{ attempt.question_text }}</p>
+        <p>Attempt #{{ attempt.attempt_number }} · Maximum: {{ attempt.points }}</p>
+        <p><strong>Student answer:</strong> {{ attempt.answer_text or "MCQ response (see selected options)" }}</p>
+        {% if selections.get(attempt.attempt_id) %}
+          <p><strong>Selected options:</strong> {{ selections.get(attempt.attempt_id) }}</p>
+        {% endif %}
+        <p>AI suggestion: {{ attempt.ai_score if attempt.ai_score is not none else "Not available" }}</p>
+        <p>Current final score: {{ attempt.final_score if attempt.final_score is not none else "Not graded" }}</p>
+
+        {% if attempt.question_type == "Essay" %}
+          <form method="post"
+                action="{{ url_for('analytics.ai_suggest_score', attempt_id=attempt.attempt_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ analytics_csrf_token() }}">
+            <button type="submit">Request AI score suggestion</button>
+          </form>
+        {% endif %}
+
+        <form method="post"
+              action="{{ url_for('analytics.save_attempt_grade', attempt_id=attempt.attempt_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ analytics_csrf_token() }}">
+          <label for="score-{{ attempt.attempt_id }}">Teacher's final score (0–{{ attempt.points }})</label>
+          <input id="score-{{ attempt.attempt_id }}" name="final_score"
+                 type="number" min="0" max="{{ attempt.points }}" step="0.01"
+                 value="{{ attempt.final_score if attempt.final_score is not none else '' }}"
+                 required>
+          <button type="submit">Save question grade</button>
+        </form>
+      </section>
+    {% else %}
+      <p>No attempts have been recorded for this submission.</p>
+    {% endfor %}
+    <p><a href="{{ url_for('analytics.teacher_grading') }}">Back to grading dashboard</a></p>
+  {% else %}
+    <p>Review submissions from students enrolled in your courses.</p>
+    <table>
+      <thead><tr><th>Student</th><th>Course</th><th>Assignment</th>
+        <th>Status</th><th>Score</th><th>Attempts</th><th></th></tr></thead>
+      <tbody>
+      {% for item in submissions %}
+        <tr>
+          <td>{{ item.per_fname }} {{ item.per_lname }}</td>
+          <td>{{ item.course_title }}</td>
+          <td>{{ item.title }}</td>
+          <td>{{ item.status }}</td>
+          <td>{{ item.final_score if item.final_score is not none else "—" }}
+              / {{ item.maximum_score }}</td>
+          <td>{{ item.attempt_count }}</td>
+          <td><a href="{{ url_for('analytics.review_submission', submission_id=item.submission_id) }}">Review</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7">No submissions yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}

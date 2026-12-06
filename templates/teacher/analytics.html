@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Course analytics | Schola{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Course performance analytics</h1>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <h2>Generate performance snapshots</h2>
+  <p>Snapshots are saved in the existing course, module, assignment and question statistics tables.</p>
+  {% for course in courses %}
+    <section class="card">
+      <h3>{{ course.code }} — {{ course.course_title }}</h3>
+      <p>{{ course.semester }} {{ course.year }} · Section {{ course.section }}</p>
+      <form method="post"
+            action="{{ url_for('analytics.generate_analytics', course_id=course.course_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ analytics_csrf_token() }}">
+        <button type="submit">Generate statistics</button>
+      </form>
+    </section>
+  {% else %}
+    <p>You do not currently have any courses.</p>
+  {% endfor %}
+
+  <h2>Latest course snapshots</h2>
+  <table>
+    <thead><tr><th>Course</th><th>Average score</th><th>Success rate</th>
+      <th>Attempts</th><th>Generated</th></tr></thead>
+    <tbody>
+    {% for row in snapshots %}
+      <tr>
+        <td>{{ row.code }} — {{ row.course_title }}</td>
+        <td>{{ "%.2f"|format(row.average_score) if row.average_score is not none else "—" }}%</td>
+        <td>{{ "%.2f"|format(row.success_rate) if row.success_rate is not none else "—" }}%</td>
+        <td>{{ row.number_of_attempts }}</td>
+        <td>{{ row.generated_at }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5">No statistics have been generated yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Questions needing attention</h2>
+  <p>Ordered from the lowest latest success rate.</p>
+  <table>
+    <thead><tr><th>Course</th><th>Question</th><th>Difficulty</th>
+      <th>Average</th><th>Success rate</th><th>Attempts</th></tr></thead>
+    <tbody>
+    {% for q in difficult_questions %}
+      <tr>
+        <td>{{ q.code }} — {{ q.course_title }}</td>
+        <td>{{ q.question_text }}</td>
+        <td>{{ q.difficulty }}</td>
+        <td>{{ "%.2f"|format(q.average_score) if q.average_score is not none else "—" }}%</td>
+        <td>{{ "%.2f"|format(q.success_rate) if q.success_rate is not none else "—" }}%</td>
+        <td>{{ q.number_of_attempts }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6">No question statistics available yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

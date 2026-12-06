@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My grades | Schola{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>My grades and progress</h1>
+  <p>Only your own course grades and assignment results are displayed here.</p>
+  <h2>Course grades</h2>
+  <table>
+    <thead><tr><th>Course</th><th>Term</th><th>Assignments graded</th><th>Final grade</th></tr></thead>
+    <tbody>
+    {% for course in courses %}
+      <tr>
+        <td>{{ course.code }} — {{ course.course_title }}</td>
+        <td>{{ course.semester }} {{ course.year }}</td>
+        <td>{{ course.graded_count }} / {{ course.assignment_count }}</td>
+        <td>{{ course.final_grade if course.final_grade is not none else "Not published" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4">No course enrollments found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Assignment results</h2>
+  <table>
+    <thead><tr><th>Course</th><th>Assignment</th><th>Status</th><th>Score</th></tr></thead>
+    <tbody>
+    {% for item in submissions %}
+      <tr>
+        <td>{{ item.code }} — {{ item.course_title }}</td>
+        <td>{{ item.assignment_title }}</td>
+        <td>{{ item.status }}</td>
+        <td>
+          {% if item.status == "Graded" and item.final_score is not none %}
+            {{ item.final_score }} / {{ item.maximum_score }}
+          {% else %}
+            Not yet released
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4">No assignment submissions found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
