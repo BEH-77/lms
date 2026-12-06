@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.title }} - Schola{% endblock %}
+{% block content %}
+<style>
+  .sx { max-width: 860px; margin: 0 auto; color: var(--text, #17251F); }
+  .sx a.back { color: #163B32; }
+  .sx h1 { margin: 6px 0 4px; font-size: 1.6rem; }
+  .sx .meta { color: #4b5d55; margin: 0 0 16px; }
+  .sx-flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 10px; background: #fff; border-left: 4px solid #163B32; }
+  .sx-flash.error { border-color: #B91C1C; } .sx-flash.warning { border-color: #B45309; } .sx-flash.success { border-color: #15803D; }
+  .sx-mode { padding: 14px 18px; border-radius: 10px; margin-bottom: 20px; background: #E8F3ED; border-left: 6px solid #163B32; }
+  .sx-mode.practice { border-color: #15803D; } .sx-mode.locked { border-color: #B45309; background: #fdf0dc; }
+  .sx-mode strong { display: block; margin-bottom: 2px; }
+  .sx-q { background: #fff; border-radius: 10px; padding: 18px 20px; margin: 0 0 16px; border: 0; scroll-margin-top: 16px; }
+  .sx-q legend { padding: 0; font-weight: 600; float: left; width: 100%; margin-bottom: 8px; }
+  .sx-qmeta { clear: both; color: #5d6f66; font-size: .9rem; margin-bottom: 10px; }
+  .sx-opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px; border: 1px solid #dfe8e3; margin-bottom: 6px; cursor: pointer; }
+  .sx-opt:has(input:checked) { background: #E8F3ED; border-color: #163B32; }
+  .sx-opt.right { border-color: #15803D; background: #dcf1e3; }
+  .sx textarea, .sx input[type=text] { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 8px; border: 1px solid #c5d3cc; }
+  .sx textarea { min-height: 150px; resize: vertical; }
+  .sx :focus-visible { outline: 2px solid #15803D; outline-offset: 2px; }
+  .sx-fb { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+  .sx-fb.correct { background: #dcf1e3; color: #15803D; } .sx-fb.incorrect { background: #fbe3e3; color: #B91C1C; } .sx-fb.review { background: #e3edf8; color: #1d4f91; }
+  .sx-hint { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fdf0dc; border-left: 4px solid #B45309; }
+  .sx-solution { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f0f4f2; }
+  .sx-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .sx-btn { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid #163B32; background: #163B32; color: #fff; cursor: pointer; }
+  .sx-btn.secondary { background: #fff; color: #163B32; }
+  .sx-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .sx-bar { position: sticky; bottom: 0; background: #F5F7F6; padding: 12px 0; display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid #dfe8e3; }
+  .sx-note { color: #5d6f66; font-size: .9rem; }
+</style>
+<div class="sx">
+  <a class="back" href="{{ url_for('submissions.student_assignments') }}">Back to my assignments</a>
+  <h1>{{ assignment.title }}</h1>
+  <p class="meta">{{ assignment.course_code }}, {{ assignment.course_title }}. {{ assignment.type }}, due {{ assignment.due_display }}, {{ assignment.max_score }} points.</p>
+  {% if assignment.description %}<p>{{ assignment.description }}</p>{% endif %}
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="sx-flash {{ category }}" role="status">{{ message }}</div>
+  {% endfor %}
+
+  {% if assignment.archived %}
+    <div class="sx-mode locked"><strong>Archived course</strong>This assignment is read-only.</div>
+  {% elif mode == 'open' %}
+    <div class="sx-mode"><strong>Graded assignment</strong>Your answers are saved as you go. Correct answers and feedback stay hidden until the deadline passes or your grade is released. Hints are available.</div>
+  {% elif mode == 'locked' %}
+    <div class="sx-mode locked"><strong>Submitted on {{ submitted_at }}</strong>Your answers are locked. Practice and hints open after the deadline ({{ assignment.due_display }}) or once your grade is released.</div>
+  {% else %}
+    <div class="sx-mode practice"><strong>Practice mode</strong>
+      {% if grade %}Your grade: {{ grade }}. {% endif %}Answers you check here never change your grade.</div>
+  {% endif %}
+
+  {% set editable = (mode in ('open', 'practice')) and not assignment.archived %}
+  <form method="post" action="{{ url_for('submissions.exercise', assign_id=assignment.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="opened_at" value="{{ opened_at }}">
+    <button type="submit" name="action" value="noop" hidden tabindex="-1" aria-hidden="true"></button>
+
+    {% for q in questions %}
+    <fieldset class="sx-q" id="q{{ q.id }}" {% if not editable %}disabled{% endif %}>
+      <legend>{{ q.position }}. {{ q.text }}</legend>
+      <div class="sx-qmeta">
+        {% if q.type == 'mcq' %}{{ 'Multiple answers allowed' if q.multiple else 'Single answer' }}{% elif q.type == 'short' %}Short answer{% else %}Essay{% endif %},
+        {{ q.difficulty }}, {{ q.points }} point{{ '' if q.points == '1' else 's' }}{% if q.attempts %}, {{ q.attempts }} attempt{{ '' if q.attempts == 1 else 's' }} so far{% endif %}
+      </div>
+
+      {% if q.type == 'mcq' %}
+        {% for o in q.options %}
+          <label class="sx-opt {% if o.correct %}right{% endif %}">
+            <input type="{{ 'checkbox' if q.multiple else 'radio' }}" name="q_{{ q.id }}" value="{{ o.id }}" {% if o.selected %}checked{% endif %}>
+            <span><strong>{{ o.label }}.</strong> {{ o.text }}{% if o.correct %} (correct){% endif %}</span>
+          </label>
+        {% endfor %}
+      {% elif q.type == 'short' %}
+        <label class="sx-note" for="a{{ q.id }}">Your answer</label>
+        <input type="text" id="a{{ q.id }}" name="q_{{ q.id }}" maxlength="2000" value="{{ q.answer_text }}" autocomplete="off">
+      {% else %}
+        <label class="sx-note" for="a{{ q.id }}">Your essay{% if q.min_words or q.max_words %} ({% if q.min_words %}at least {{ q.min_words }} words{% endif %}{% if q.min_words and q.max_words %}, {% endif %}{% if q.max_words %}at most {{ q.max_words }} words{% endif %}){% endif %}</label>
+        <textarea id="a{{ q.id }}" name="q_{{ q.id }}" maxlength="2000">{{ q.answer_text }}</textarea>
+      {% endif %}
+
+      {% if q.feedback == 'correct' %}<div class="sx-fb correct">Correct</div>
+      {% elif q.feedback == 'incorrect' %}<div class="sx-fb incorrect">Not quite. Try again or request a hint.</div>
+      {% elif q.feedback == 'review' %}<div class="sx-fb review">Saved. Your teacher reviews essays.</div>{% endif %}
+
+      {% if q.solution %}<div class="sx-solution"><strong>Model answer:</strong> {{ q.solution }}</div>{% endif %}
+
+      {% for h in q.hints %}
+        <div class="sx-hint"><strong>Hint {{ h.hint_level }}:</strong> {{ h.content }}</div>
+      {% endfor %}
+
+      {% if editable %}
+      <div class="sx-row">
+        {% if mode == 'practice' %}
+          <button class="sx-btn" type="submit" name="action" value="check:{{ q.id }}">{{ 'Save answer' if q.type == 'essay' else 'Check answer' }}</button>
+        {% endif %}
+        <button class="sx-btn secondary" type="submit" name="action" value="hint:{{ q.id }}" formnovalidate {% if q.hints_left == 0 %}disabled{% endif %}>
+          {% if q.hints_left == 0 %}{{ 'No more hints' if q.hints else 'No hints available' }}{% else %}Request hint ({{ q.hints_left }} left){% endif %}
+        </button>
+      </div>
+      {% endif %}
+    </fieldset>
+    {% else %}
+      <p>This assignment has no questions yet.</p>
+    {% endfor %}
+
+    {% if editable and mode == 'open' and questions %}
+    <div class="sx-bar">
+      <button class="sx-btn secondary" type="submit" name="action" value="save">Save progress</button>
+      <button class="sx-btn" type="submit" name="action" value="submit">Submit assignment</button>
+      <span class="sx-note">Submitting locks your answers. Late submissions are not accepted.</span>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

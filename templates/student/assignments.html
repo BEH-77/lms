@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}My assignments - Schola{% endblock %}
+{% block content %}
+<style>
+  .sa { max-width: 1040px; margin: 0 auto; color: var(--text, #17251F); }
+  .sa h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .sa .lead { margin: 0 0 20px; color: #4b5d55; }
+  .sa-flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 10px; background: #fff; border-left: 4px solid #163B32; }
+  .sa-flash.error { border-color: #B91C1C; } .sa-flash.warning { border-color: #B45309; } .sa-flash.success { border-color: #15803D; }
+  .sa-summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .sa-summary div { background: #fff; border-radius: 10px; padding: 12px 18px; min-width: 120px; }
+  .sa-summary strong { display: block; font-size: 1.5rem; color: #163B32; }
+  .sa-filter { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .sa-filter select, .sa-filter button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #c5d3cc; background: #fff; }
+  .sa-filter button { background: #163B32; color: #fff; border-color: #163B32; cursor: pointer; }
+  .sa-wrap { overflow-x: auto; background: #fff; border-radius: 10px; }
+  .sa table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  .sa th { text-align: left; padding: 12px 16px; background: #E8F3ED; font-weight: 600; }
+  .sa td { padding: 12px 16px; border-top: 1px solid #e6ece8; vertical-align: middle; }
+  .sa td small { display: block; color: #5d6f66; }
+  .sa-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+  .sa-pill.new { background: #eef1ef; color: #4b5d55; }
+  .sa-pill.progress { background: #fdf0dc; color: #B45309; }
+  .sa-pill.submitted { background: #e3edf8; color: #1d4f91; }
+  .sa-pill.graded { background: #dcf1e3; color: #15803D; }
+  .sa-pill.overdue { background: #fbe3e3; color: #B91C1C; }
+  .sa-btn { display: inline-block; padding: 6px 14px; border-radius: 6px; background: #163B32; color: #fff; text-decoration: none; white-space: nowrap; }
+  .sa-btn:hover, .sa-btn:focus-visible { background: #0f2a23; outline: 2px solid #15803D; outline-offset: 2px; }
+  .sa-empty { padding: 28px; text-align: center; color: #5d6f66; }
+</style>
+<div class="sa">
+  <h1>My assignments</h1>
+  <p class="lead">Open an assignment to answer it, practice after the deadline and request hints.</p>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="sa-flash {{ category }}" role="status">{{ message }}</div>
+  {% endfor %}
+
+  <div class="sa-summary">
+    <div><strong>{{ summary.total }}</strong>Assignments</div>
+    <div><strong>{{ summary.todo }}</strong>To do</div>
+    <div><strong>{{ summary.submitted }}</strong>Submitted</div>
+    <div><strong>{{ summary.graded }}</strong>Graded</div>
+  </div>
+
+  <form class="sa-filter" method="get" action="{{ url_for('submissions.student_assignments') }}">
+    <label for="course_id">Course</label>
+    <select id="course_id" name="course_id">
+      <option value="">All courses</option>
+      {% for cid, code in courses %}
+        <option value="{{ cid }}" {% if course_filter == cid %}selected{% endif %}>{{ code }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+
+  <div class="sa-wrap">
+    {% if items %}
+    <table>
+      <thead>
+        <tr><th>Assignment</th><th>Due</th><th>Status</th><th>Grade</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in items %}
+        <tr>
+          <td>
+            <strong>{{ a.title }}</strong>
+            <small>{{ a.course_code }}, {{ a.course_title }}</small>
+            <small>{{ a.type }}, {{ a.questions }} question{{ '' if a.questions == 1 else 's' }}, {{ a.max_score }} points</small>
+          </td>
+          <td>{{ a.due_display }}</td>
+          <td><span class="sa-pill {{ a.css }}">{{ a.status }}</span></td>
+          <td>{{ a.grade if a.grade else '-' }}</td>
+          <td><a class="sa-btn" href="{{ url_for('submissions.exercise', assign_id=a.assign_id) }}">{{ a.action }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="sa-empty">No published assignments yet for your courses.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
