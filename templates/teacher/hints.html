@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% macro fields() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="question_id" value="{{ question }}">
+{% if selected %}<input type="hidden" name="session_id" value="{{ selected.session_id }}"><input type="hidden" name="turn" value="{{ turns[-1].turn_number if turns else 0 }}">{% endif %}
+{% endmacro %}
+{% block content %}
+<h1>Hint studio</h1>
+{% if not questions %}<p>Your questions will appear here once they have been added to the question bank.</p>{% else %}
+<section class="panel"><form method="get"><label>Question<select name="question_id">{% for q in questions %}
+<option value="{{ q.question_id }}" {% if q.question_id == question %}selected{% endif %}>{{ q.question_text }}</option>{% endfor %}</select></label><button>Open question</button></form>
+<h2>Authoring sessions</h2><ul>{% for s in sessions %}<li><a href="{{ url_for('hints.studio',session_id=s.session_id) }}">Session {{ s.session_id }}</a> · {{ s.status }}</li>{% endfor %}</ul>
+<form method="post">{{ fields() }}<button name="action" value="start">Start new session</button></form></section>
+{% if selected %}<section class="panel"><h2>Session {{ selected.session_id }}</h2>
+<ol>{% for t in turns %}<li><strong>{{ t.speaker }}</strong><p>{{ t.message }}</p></li>{% endfor %}</ol>
+{% if selected.status != 'Completed' %}
+<form method="post">{{ fields() }}<label>Teaching guidance or your own draft<textarea name="content" maxlength="2000" required></textarea></label>
+<button name="action" value="discuss">Ask a teaching follow-up</button> <button name="action" value="draft">Ask AI for a draft</button> <button name="action" value="manual">Save my manual draft</button></form>
+{% if selected.status == 'Draft ready' and turns %}<h3>Review before publishing</h3><form method="post">{{ fields() }}
+<label>Student-facing hint<textarea name="content" maxlength="2000" required>{{ turns[-1].message }}</textarea></label>
+<label>Hint level<select name="level"><option>1</option><option>2</option><option>3</option></select></label><button name="action" value="approve">Approve and publish</button></form>{% endif %}
+{% endif %}</section>{% endif %}
+<section class="panel"><h2>Approved hints</h2>{% for h in approved %}<article><h3>Level {{ h.hint_level }}</h3><p>{{ h.content }}</p><small>{{ h.source }}</small>
+<form method="post">{{ fields() }}<input type="hidden" name="hint_id" value="{{ h.hint_id }}">
+<label>Quality (1–5)<select name="rating">{% for n in range(1,6) %}<option>{{ n }}</option>{% endfor %}</select></label>
+<label>Review comment (optional)<input name="content" maxlength="1000"></label><button name="action" value="rate">Save rating</button></form></article>
+{% else %}<p>No approved hints yet.</p>{% endfor %}
+{% if feedback %}<h3>Recent reviews</h3><ul>{% for f in feedback %}<li>Level {{ f.hint_level }} · {{ f.rating }}/5 · {{ f.comment or 'No comment' }}</li>{% endfor %}</ul>{% endif %}
+</section>{% endif %}{% endblock %}
