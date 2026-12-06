@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Assignments | Schola{% endblock %}
+{% block content %}
+<main class="page-shell">
+  <header class="page-heading">
+    <p class="eyebrow">TEACHER WORKSPACE</p>
+    <h1>Assignment builder</h1>
+    <p>Build assessments from your reusable question bank and place them in a course module.</p>
+  </header>
+
+  <section class="card" aria-labelledby="create-assignment-title">
+    <div class="section-heading"><div><p class="eyebrow">{% if editing %}EDIT DRAFT{% else %}NEW ASSESSMENT{% endif %}</p><h2 id="create-assignment-title">{% if editing %}Edit {{ editing.title }}{% else %}Create an assignment{% endif %}</h2></div>
+      {% if editing %}<a class="button button-secondary" href="{{ url_for('assignments.assignments') }}">Cancel editing</a>{% endif %}</div>
+    {% if not courses %}<p class="empty-state">There are no active courses assigned to your teacher account yet.</p>
+    {% else %}
+    <form method="post" action="{{ url_for('assignments.update_assignment', assignment_id=editing.id) if editing else url_for('assignments.create_assignment') }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field field-wide">Title<input name="title" required maxlength="100" value="{{ editing.title if editing else '' }}" placeholder="e.g. Database normalization quiz"></label>
+      <label class="field field-wide">Description<textarea name="description" maxlength="500" rows="2" placeholder="Instructions and learning goals">{{ editing.description if editing else '' }}</textarea></label>
+      <label class="field">Course offering
+        <select name="course_id" required><option value="">Choose your course</option>
+          {% for course in courses %}<option value="{{ course[0] }}" {% if editing and editing.course_id == course[0] %}selected{% endif %}>{{ course[1] }} · {{ course[2] }} — {{ course[3] }} {{ course[4] }}, Section {{ course[5] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">Module <span class="hint">Optional. Choose one from the selected course.</span>
+        <select name="module_id"><option value="">No module placement</option>
+          {% for module in modules %}<option value="{{ module[0] }}" {% if editing and editing.module_id == module[0] %}selected{% endif %}>{{ module[2] }} (course #{{ module[1] }})</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">Assignment type<select name="type" required>{% for kind in assignment_types %}<option {% if editing and editing.type == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+      <label class="field">Due date and time<input name="due_at" type="datetime-local" step="1" value="{{ editing.due_at if editing else '' }}" required></label>
+      <label class="field">Maximum score<input name="maximum_score" type="number" min="0" max="9999.99" step="0.01" value="{{ editing.maximum_score if editing else '' }}" required></label>
+      <label class="field">Initial status<select name="status"><option {% if not editing or editing.status == 'Draft' %}selected{% endif %}>Draft</option><option {% if editing and editing.status == 'Published' %}selected{% endif %}>Published</option></select><span class="hint">Publishing requires at least one question and matching total points.</span></label>
+
+      <fieldset class="field-group field-wide">
+        <legend>Select and order questions <span class="hint">Question order must be unique positive whole numbers.</span></legend>
+        <div class="table-wrap"><table><thead><tr><th>Use</th><th>Order</th><th>Question</th><th>Type</th><th>Difficulty</th><th>Points</th></tr></thead><tbody>
+          {% for q in questions %}<tr>
+            <td><input type="checkbox" name="question_ids" value="{{ q[0] }}" {% if editing and q[0] in selected_questions %}checked{% endif %} aria-label="Add question {{ q[0] }}"></td>
+            <td><input class="order-input" type="number" name="position_{{ q[0] }}" value="{{ selected_questions.get(q[0], loop.index) if editing else loop.index }}" min="1" max="32767" aria-label="Order for question {{ q[0] }}"></td>
+            <td><strong>{{ q[1] }}</strong><small>#{{ q[0] }}</small></td><td>{{ q[4] or 'Unspecified' }}</td>
+            <td><span class="badge">{{ q[2] }}</span></td><td>{{ '%.2f'|format(q[3]) }}</td>
+          </tr>{% else %}<tr><td colspan="6">No questions yet. Save a draft, then add questions from the <a href="{{ url_for('assignments.questions') }}">question bank</a>.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </fieldset>
+      <p class="hint field-wide">Drafts may be saved before adding questions. Assignments reuse questions; the source questions stay in your bank.</p>
+      <div class="form-actions field-wide"><button class="button button-primary" type="submit">{{ 'Save draft changes' if editing else 'Save assignment' }}</button></div>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if not editing %}<section class="card" aria-labelledby="assignments-list-title">
+    <div class="section-heading"><div><p class="eyebrow">COURSE ASSESSMENTS</p><h2 id="assignments-list-title">Your assignments</h2></div><span class="count-pill">{{ assignments|length }} total</span></div>
+    {% if assignments %}<div class="table-wrap"><table><thead><tr><th>Assignment</th><th>Course</th><th>Module</th><th>Type</th><th>Due</th><th>Questions</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>
+      {% for a in assignments %}<tr><td><strong>{{ a[1] }}</strong><small>#{{ a[0] }}</small></td>
+        <td>{{ a[2] }} · {{ a[3] }}<small>{{ a[4] }} {{ a[5] }} · Section {{ a[6] }}</small></td>
+        <td>{{ a[12] or 'Course level' }}</td><td>{{ a[7] }}</td><td>{{ a[9] }}</td><td>{{ a[11] }}</td>
+        <td>{{ '%.2f'|format(a[10]) }}</td><td><span class="badge badge-{{ a[8]|lower }}">{{ a[8] }}</span></td>
+        <td>{% if a[8] == 'Draft' %}<a class="button button-secondary button-small" href="{{ url_for('assignments.edit_assignment', assignment_id=a[0]) }}">Edit draft</a>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="empty-state">No assignments yet. Create a draft or publish an assessment above.</p>{% endif %}
+  </section>{% endif %}
+</main>
+{% endblock %}

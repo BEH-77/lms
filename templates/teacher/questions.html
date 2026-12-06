@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Question bank | Schola{% endblock %}
+{% block content %}
+<main class="page-shell">
+  <header class="page-heading">
+    <p class="eyebrow">TEACHER WORKSPACE</p>
+    <h1>Question bank</h1>
+    <p>Create reusable questions for quizzes, homework, cases and projects.</p>
+  </header>
+
+  <section class="card" aria-labelledby="new-question-title">
+    <div class="section-heading"><div><p class="eyebrow">AUTHOR</p><h2 id="new-question-title">Create a question</h2></div></div>
+    <form method="post" action="{{ url_for('assignments.create_question') }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field field-wide">Question text
+        <textarea name="question_text" required maxlength="2000" rows="4" placeholder="Write a clear question students can answer"></textarea>
+      </label>
+      <label class="field">Question type
+        <select name="question_type" required>
+          <option value="">Choose type</option><option value="mcq">Multiple choice</option>
+          <option value="short_answer">Short answer</option><option value="essay">Essay</option>
+        </select>
+      </label>
+      <label class="field">Difficulty
+        <select name="difficulty" required><option>Easy</option><option>Medium</option><option>Hard</option></select>
+      </label>
+      <label class="field">Points<input name="points" type="number" min="0" max="9999.99" step="0.01" required></label>
+      <label class="field field-wide">Grading rubric <span class="hint">Optional; useful for essay grading.</span>
+        <textarea name="grading_rubric" maxlength="1000" rows="2" placeholder="Criteria for evaluating a response"></textarea>
+      </label>
+
+      <fieldset class="field-group field-wide">
+        <legend>Multiple-choice details <span class="hint">Complete when the question type is Multiple choice.</span></legend>
+        <label class="check-row"><input type="checkbox" name="allows_multiple_answers" value="1"> Students may select more than one answer</label>
+        <div class="option-grid">
+          {% for label in ['A','B','C','D','E'] %}
+          <div class="option-row"><span>{{ label }}</span><input type="hidden" name="option_label[]" value="{{ label }}">
+            <input name="option_text[]" maxlength="500" aria-label="Option {{ label }} text" placeholder="Option {{ label }}">
+            <label class="check-row"><input type="checkbox" name="correct_options" value="{{ label }}"> Correct</label>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="field-group field-wide">
+        <legend>Short-answer details <span class="hint">Complete when the question type is Short answer.</span></legend>
+        <label class="field">Model answer<textarea name="model_answer" maxlength="2000" rows="2" placeholder="Expected answer"></textarea></label>
+        <label class="field">Accepted alternatives <span class="hint">One per line; optional.</span>
+          <textarea name="accepted_answer[]" maxlength="500" rows="3" placeholder="Alternate wording accepted as correct"></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset class="field-group field-wide">
+        <legend>Essay details <span class="hint">Complete when the question type is Essay.</span></legend>
+        <div class="form-grid">
+          <label class="field">Minimum words<input name="min_words" type="number" min="0" max="32767"></label>
+          <label class="field">Maximum words<input name="max_words" type="number" min="0" max="32767"></label>
+        </div>
+      </fieldset>
+      <div class="form-actions field-wide"><button class="button button-primary" type="submit">Save question</button></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="bank-title">
+    <div class="section-heading"><div><p class="eyebrow">REUSABLE CONTENT</p><h2 id="bank-title">Your questions</h2></div><span class="count-pill">{{ questions|length }} total</span></div>
+    {% if questions %}
+    <div class="table-wrap"><table><thead><tr><th>Question</th><th>Type</th><th>Difficulty</th><th>Points</th><th>Used in</th></tr></thead><tbody>
+      {% for q in questions %}<tr><td><strong>{{ q[1] }}</strong><small>#{{ q[0] }}</small></td><td>{{ q[4] or 'Unspecified' }}</td><td><span class="badge">{{ q[2] }}</span></td><td>{{ '%.2f'|format(q[3]) }}</td><td>{{ q[5] }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="empty-state">Your question bank is empty. Create your first question above.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}
