@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}<section class="panel narrow"><h1>Student registration</h1>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% for key,label,kind in [('first','First name','text'),('last','Last name','text'),('email','AUI identifier (@aui.ma)','email'),('birth','Date of birth','date'),('phone','Phone (8–12 digits, optional +)','tel'),('number','Student number','text'),('major','Major (optional)','text')] %}
+<label>{{ label }}<input type="{{ kind }}" name="{{ key }}" value="{{ request.form.get(key,'') }}" {% if key != 'major' %}required{% endif %}></label>
+{% endfor %}
+<label>Name origin<select name="origin" required><option value="">Select an option</option>{% for value in ['Moroccan','Other African','International'] %}<option {% if request.form.get('origin') == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+<label>Password (8–72 bytes)<input name="password" type="password" autocomplete="new-password" required></label>
+<button>Create account</button></form><p><a href="{{ url_for('auth.login') }}">Back to sign in</a></p></section>{% endblock %}
