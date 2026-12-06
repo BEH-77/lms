@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import offering, seat_bar, resource_item, assignment_item, teacher_tabs with context %}
+{% block title %}{{ course.code }}{% endblock %}
+{% block content %}
+{% if viewer == 'teacher' %}
+  {{ teacher_tabs(course, 'overview') }}
+{% else %}
+  <div class="crumbs"><a href="{{ url_for('courses.student_dashboard') }}">My dashboard</a> / {{ course.code }}</div>
+  <h1>{{ course.code }} · {{ course.title }}</h1>
+  <p class="sub">{{ offering(course) }} · {{ course.teacher_name }}
+    {% if viewer == 'assistant' %}· <span class="pill">You assist in this course</span>{% endif %}
+    {% if course.is_archived %}· <span class="pill warn">Archived</span>{% endif %}</p>
+{% endif %}
+
+<div class="card">
+  <p style="margin-top:0">{{ course.description }}</p>
+  <div class="row small muted"><span>{{ course.credits }} credits</span><span>·</span><span>{{ course.teacher_name }}</span>
+    {% if viewer == 'teacher' %}<span>·</span>{{ seat_bar(seats.taken, course.capacity) }}{% endif %}</div>
+  {% if assistants %}<p class="small" style="margin-bottom:0">Course assistants:
+    {% for a in assistants %}{{ a.name }} ({{ a.job_type }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+</div>
+
+{% for s in sections %}
+<section class="card" aria-labelledby="m{{ s.module.module_id }}">
+  <h2 id="m{{ s.module.module_id }}">{{ loop.index }}. {{ s.module.title }}</h2>
+  {% if s.resources %}<ul class="clean">{% for r in s.resources %}{{ resource_item(r) }}{% endfor %}</ul>
+  {% else %}<p class="muted small">No resources in this module yet.</p>{% endif %}
+  {% if s.assignments %}<h3 class="small muted" style="margin:.8rem 0 0">Assignments</h3>
+  <ul class="clean">{% for a in s.assignments %}{{ assignment_item(a) }}{% endfor %}</ul>{% endif %}
+</section>
+{% endfor %}
+
+{% if general.resources or general.assignments %}
+<section class="card"><h2>General course materials</h2>
+  {% if general.resources %}<ul class="clean">{% for r in general.resources %}{{ resource_item(r) }}{% endfor %}</ul>{% endif %}
+  {% if general.assignments %}<h3 class="small muted" style="margin:.8rem 0 0">Assignments</h3>
+  <ul class="clean">{% for a in general.assignments %}{{ assignment_item(a) }}{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+{% if not sections and not general.resources and not general.assignments %}
+<div class="card empty">Nothing has been posted here yet. Check back soon.</div>
+{% endif %}
+{% endblock %}

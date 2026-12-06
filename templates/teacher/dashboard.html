@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import offering, seat_bar with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Hello, {{ user.first_name }}</h1>
+<p class="sub">Here's how your classrooms are doing.</p>
+
+<div class="stats">
+  <div class="stat"><b>{{ stats.active }}</b><span>active course{{ 's' if stats.active != 1 }}</span></div>
+  <div class="stat"><b>{{ stats.students }}</b><span>students enrolled</span></div>
+  <div class="stat"><b>{{ stats.seats - stats.students }}</b><span>open seats</span></div>
+  <div class="stat"><b>{{ stats.archived }}</b><span>archived</span></div>
+</div>
+
+<div class="row spread"><h2>Your courses</h2><a class="btn sm" href="{{ url_for('courses.teacher_courses') }}">Manage courses</a></div>
+{% if courses %}
+<div class="grid">
+{% for c in courses %}
+  <article class="card">
+    <div class="row spread"><b>{{ c.code }}</b>{% if c.is_archived %}<span class="pill warn">Archived</span>{% endif %}</div>
+    <a href="{{ url_for('courses.course_page', course_id=c.course_id) }}"><b>{{ c.title }}</b></a>
+    <span class="small muted">{{ offering(c) }}</span>
+    {{ seat_bar(c.taken, c.capacity) }}
+    <span class="small muted">{{ c.assistants }} assistant{{ 's' if c.assistants != 1 }} · {{ c.modules }} modules · {{ c.resources }} resources</span>
+    <div class="row">
+      <a class="btn ghost sm" href="{{ url_for('courses.teacher_students', course_id=c.course_id) }}">Students</a>
+      <a class="btn ghost sm" href="{{ url_for('courses.teacher_modules', course_id=c.course_id) }}">Modules</a>
+      <a class="btn ghost sm" href="{{ url_for('courses.teacher_resources', course_id=c.course_id) }}">Resources</a>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% else %}<div class="card empty">You don't have any courses yet. <a href="{{ url_for('courses.teacher_courses') }}">Open your first one</a>.</div>{% endif %}
+
+{% if recent %}
+<h2 style="margin-top:1.5rem">Newest students</h2>
+<div class="card"><ul class="clean">{% for r in recent %}
+  <li class="row spread"><span><b>{{ r.student_name }}</b> joined <a href="{{ url_for('courses.teacher_students', course_id=r.course_id) }}">{{ r.code }}</a></span>
+  <span class="small muted">{{ r.enrollment_date }}</span></li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

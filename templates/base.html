@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Schola{% endblock %} · Schola</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='courses.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/">Schola</a>
+  {% if user %}
+  <nav aria-label="Main">
+    {% if user.role == 'student' %}
+      <a href="{{ url_for('courses.student_dashboard') }}">My dashboard</a>
+      <a href="{{ url_for('courses.student_courses') }}">Course catalog</a>
+    {% else %}
+      <a href="{{ url_for('courses.teacher_dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('courses.teacher_courses') }}">My courses</a>
+    {% endif %}
+  </nav>
+  <span class="who">{{ user.name }} · {{ user.role }}</span>
+  {% endif %}
+</div></header>
+<main id="main">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

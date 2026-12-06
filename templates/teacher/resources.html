@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import teacher_tabs, csrf with context %}
+{% block title %}Resources · {{ course.code }}{% endblock %}
+{% block content %}
+{{ teacher_tabs(course, 'resources') }}
+
+<details class="card" {{ 'open' if not resources and not flt }}>
+  <summary>+ Add a resource</summary>
+  <form method="post" action="{{ url_for('courses.create_resource', course_id=course.course_id) }}">{{ csrf() }}
+    <div class="form-grid">
+      <div style="grid-column:span 2"><label for="n-title">Title</label><input id="n-title" name="title" maxlength="100" required></div>
+      <div><label for="n-type">Type</label><select id="n-type" name="type">{% for t in RESOURCE_TYPES %}<option>{{ t }}</option>{% endfor %}</select></div>
+      <div><label for="n-mod">Module</label><select id="n-mod" name="module_id"><option value="">None (general)</option>
+        {% for m in modules %}<option value="{{ m.module_id }}" {{ 'selected' if flt == m.module_id|string }}>{{ m.title }}</option>{% endfor %}</select></div>
+      <div style="grid-column:1/-1"><label for="n-url">Link (https://…)</label><input id="n-url" name="content" type="url" maxlength="1000" required></div>
+      <div style="grid-column:1/-1"><label for="n-desc">Description (optional)</label><textarea id="n-desc" name="description" rows="2" maxlength="500"></textarea></div>
+      <div><button class="btn" type="submit">Add resource</button></div>
+    </div>
+  </form>
+</details>
+
+<nav class="tabs" aria-label="Filter by module">
+  <a class="{{ 'on' if not flt }}" href="{{ url_for('courses.teacher_resources', course_id=course.course_id) }}">All</a>
+  <a class="{{ 'on' if flt == 'none' }}" href="{{ url_for('courses.teacher_resources', course_id=course.course_id, module='none') }}">No module</a>
+  {% for m in modules %}<a class="{{ 'on' if flt == m.module_id|string }}" href="{{ url_for('courses.teacher_resources', course_id=course.course_id, module=m.module_id) }}">{{ m.title }}</a>{% endfor %}
+</nav>
+
+{% for r in resources %}
+<article class="card">
+  <div class="row spread">
+    <div><a href="{{ r.content }}" target="_blank" rel="noopener noreferrer"><b>{{ r.title }}</b></a> <span class="pill">{{ r.type }}</span>
+      <br><span class="small muted">{{ r.module_title or 'General materials' }} · added {{ r.upload_date }}</span>
+      {% if r.description %}<br><span class="small">{{ r.description }}</span>{% endif %}</div>
+    <form method="post" action="{{ url_for('courses.delete_resource', course_id=course.course_id, resource_id=r.resource_id) }}"
+          onsubmit="return confirm('Delete this resource?')">{{ csrf() }}<button class="btn danger sm" type="submit">Delete</button></form>
+  </div>
+  <details style="margin-top:.5rem"><summary>Edit or move</summary>
+    <form method="post" action="{{ url_for('courses.update_resource', course_id=course.course_id, resource_id=r.resource_id) }}">{{ csrf() }}
+      <div class="form-grid">
+        <div style="grid-column:span 2"><label>Title</label><input name="title" value="{{ r.title }}" maxlength="100" required></div>
+        <div><label>Type</label><select name="type">{% for t in RESOURCE_TYPES %}<option {{ 'selected' if t == r.type }}>{{ t }}</option>{% endfor %}</select></div>
+        <div><label>Module</label><select name="module_id"><option value="">None (general)</option>
+          {% for m in modules %}<option value="{{ m.module_id }}" {{ 'selected' if m.module_id == r.module_id }}>{{ m.title }}</option>{% endfor %}</select></div>
+        <div style="grid-column:1/-1"><label>Link</label><input name="content" type="url" value="{{ r.content }}" maxlength="1000" required></div>
+        <div style="grid-column:1/-1"><label>Description</label><textarea name="description" rows="2" maxlength="500">{{ r.description or '' }}</textarea></div>
+        <div><button class="btn" type="submit">Save changes</button></div>
+      </div>
+    </form>
+  </details>
+</article>
+{% else %}<div class="card empty">No resources here yet.</div>{% endfor %}
+{% endblock %}

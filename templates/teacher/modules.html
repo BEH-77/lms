@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import teacher_tabs, csrf with context %}
+{% block title %}Modules · {{ course.code }}{% endblock %}
+{% block content %}
+{{ teacher_tabs(course, 'modules') }}
+<section class="card">
+  <form class="row" method="post" action="{{ url_for('courses.create_module', course_id=course.course_id) }}">{{ csrf() }}
+    <div class="grow"><label for="title">New module</label><input id="title" name="title" maxlength="100" placeholder="e.g. Week 1 · Getting started" required></div>
+    <div style="align-self:flex-end"><button class="btn" type="submit">Add module</button></div>
+  </form>
+</section>
+{% for m in modules %}
+<article class="card">
+  <div class="row spread">
+    <div><b>{{ loop.index }}. {{ m.title }}</b><br>
+      <span class="small muted">{{ m.resources }} resource{{ 's' if m.resources != 1 }} · {{ m.assignments }} assignment{{ 's' if m.assignments != 1 }}</span></div>
+    <div class="row">
+      <a class="btn ghost sm" href="{{ url_for('courses.teacher_resources', course_id=course.course_id, module=m.module_id) }}">Resources</a>
+      <details><summary>Rename</summary>
+        <form class="row" method="post" action="{{ url_for('courses.update_module', course_id=course.course_id, module_id=m.module_id) }}">{{ csrf() }}
+          <input name="title" value="{{ m.title }}" maxlength="100" aria-label="Module title" required style="width:260px"><button class="btn sm" type="submit">Save</button></form></details>
+      <form method="post" action="{{ url_for('courses.delete_module', course_id=course.course_id, module_id=m.module_id) }}"
+            onsubmit="return confirm('Delete this module? Its resources and assignments are kept as general course materials.')">{{ csrf() }}
+        <button class="btn danger sm" type="submit">Delete</button></form>
+    </div>
+  </div>
+</article>
+{% else %}<div class="card empty">No modules yet. Modules are the chapters that organize your resources and assignments.</div>{% endfor %}
+{% endblock %}

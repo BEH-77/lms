@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import teacher_tabs, csrf with context %}
+{% block title %}Assistants · {{ course.code }}{% endblock %}
+{% block content %}
+{{ teacher_tabs(course, 'assistants') }}
+
+<section class="card">
+  <h2>Appoint an assistant</h2>
+  <form class="row" method="get" role="search">
+    <input name="q" value="{{ q }}" placeholder="Search students by name, number or email" aria-label="Search students" style="max-width:380px">
+    <button class="btn" type="submit">Find student</button>
+  </form>
+  {% if q and q|length < 2 %}<p class="small muted">Type at least 2 characters.</p>{% endif %}
+  {% if candidates %}
+  <ul class="clean" style="margin-top:.8rem">
+  {% for s in candidates %}
+    <li>
+      <form class="form-grid" method="post" action="{{ url_for('courses.appoint_assistant', course_id=course.course_id) }}">{{ csrf() }}
+        <input type="hidden" name="student_id" value="{{ s.per_id }}">
+        <div><b>{{ s.per_fname }} {{ s.per_lname }}</b><br><span class="small muted">{{ s.student_number }} · {{ s.std_major or 'No major' }}</span></div>
+        <div><label>Role</label><select name="job_type">{% for j in JOB_TYPES %}<option>{{ j }}</option>{% endfor %}</select></div>
+        <div><label>Starts</label><input type="date" name="start_date" value="{{ today.isoformat() }}" required></div>
+        <div><label>Ends (optional)</label><input type="date" name="end_date"></div>
+        <div><button class="btn" type="submit">Appoint</button></div>
+      </form>
+    </li>
+  {% endfor %}
+  </ul>
+  {% elif q and q|length >= 2 %}<p class="muted small" style="margin-bottom:0">No available students match. Students enrolled in this course can't also assist in it.</p>{% endif %}
+</section>
+
+<section class="card table-wrap">
+  <h2>Current team</h2>
+  {% if assistants %}
+  <table>
+    <thead><tr><th>Assistant</th><th>Status</th><th>Role · dates</th><th></th></tr></thead>
+    <tbody>{% for a in assistants %}
+    <tr>
+      <td><b>{{ a.per_fname }} {{ a.per_lname }}</b><br><span class="small muted">{{ a.student_number }} · {{ a.email }}</span></td>
+      <td><span class="pill {{ {'Active':'ok','Scheduled':'warn'}.get(a.status, '') }}">{{ a.status }}</span></td>
+      <td>
+        <form class="row" method="post" action="{{ url_for('courses.update_assistant', course_id=course.course_id, assistant_id=a.assistant_id) }}">{{ csrf() }}
+          <select name="job_type" aria-label="Role" style="width:auto">{% for j in JOB_TYPES %}<option {{ 'selected' if j == a.job_type }}>{{ j }}</option>{% endfor %}</select>
+          <input type="date" name="start_date" value="{{ a.start_date.isoformat() }}" aria-label="Start date" style="width:auto" required>
+          <input type="date" name="end_date" value="{{ a.end_date.isoformat() if a.end_date else '' }}" aria-label="End date" style="width:auto">
+          <button class="btn ghost sm" type="submit">Save</button>
+        </form></td>
+      <td><form method="post" action="{{ url_for('courses.remove_assistant', course_id=course.course_id, assistant_id=a.assistant_id) }}"
+                onsubmit="return confirm('Remove {{ a.per_fname }} as an assistant?')">{{ csrf() }}
+          <button class="btn danger sm" type="submit">Remove</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="empty">No assistants yet.</p>{% endif %}
+</section>
+{% endblock %}

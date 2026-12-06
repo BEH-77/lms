@@ -1,0 +1,41 @@
+{% macro seat_bar(taken, capacity) %}
+  {% set pct = (taken * 100 // capacity) if capacity else 0 %}
+  <div class="bar {{ 'full' if taken >= capacity }}" role="img" aria-label="{{ taken }} of {{ capacity }} seats taken"><i style="width:{{ pct }}%"></i></div>
+  <span class="small muted">{{ taken }}/{{ capacity }} seats taken</span>
+{% endmacro %}
+
+{% macro offering(c) %}{{ c.semester }} {{ c.year }} · Section {{ c.section }}{% endmacro %}
+
+{% macro type_pill(t) %}<span class="pill">{{ t }}</span>{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro resource_item(r) %}
+  <li>
+    <div class="row spread">
+      <a href="{{ r.content }}" target="_blank" rel="noopener noreferrer"><b>{{ r.title }}</b></a>
+      <span class="pill">{{ r.type }}</span>
+    </div>
+    {% if r.description %}<div class="small muted">{{ r.description }}</div>{% endif %}
+    <div class="small muted">Added {{ r.upload_date }}</div>
+  </li>
+{% endmacro %}
+
+{% macro assignment_item(a) %}
+  <li class="row spread">
+    <span><b>{{ a.title }}</b> <span class="pill">{{ a.type }}</span>
+      {% if a.status != 'Published' %}<span class="pill {{ 'warn' if a.status == 'Draft' else '' }}">{{ a.status }}</span>{% endif %}</span>
+    <span class="small muted">Due {{ a.due_at[:16] }} · {{ a.maximum_score|round(0)|int }} pts</span>
+  </li>
+{% endmacro %}
+
+{% macro teacher_tabs(course, active) %}
+  <div class="crumbs"><a href="{{ url_for('courses.teacher_courses') }}">My courses</a> / {{ course.code }}</div>
+  <h1>{{ course.code }} · {{ course.title }}</h1>
+  <p class="sub">{{ offering(course) }}{% if course.is_archived %} · <span class="pill warn">Archived</span>{% endif %}</p>
+  <nav class="tabs" aria-label="Course sections">
+    {% for key, label, ep in [('overview','Course page','courses.course_page'),('students','Students','courses.teacher_students'),('assistants','Assistants','courses.teacher_assistants'),('modules','Modules','courses.teacher_modules'),('resources','Resources','courses.teacher_resources')] %}
+      <a class="{{ 'on' if key == active }}" href="{{ url_for(ep, course_id=course.course_id) }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+{% endmacro %}

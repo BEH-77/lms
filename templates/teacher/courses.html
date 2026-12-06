@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import offering, seat_bar, csrf with context %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+<h1>My courses</h1>
+<p class="sub">Open new offerings, adjust their details, or archive them when the term is over.</p>
+
+<details class="card" {{ 'open' if not courses }}>
+  <summary>+ Open a new course offering</summary>
+  <form method="post" action="{{ url_for('courses.create_course') }}">{{ csrf() }}
+    <div class="form-grid">
+      <div style="grid-column:span 2"><label for="code">Course from the catalog</label>
+        <select id="code" name="code" required><option value="">Choose…</option>
+          {% for c in catalog %}<option value="{{ c.code }}">{{ c.code }} · {{ c.title }} ({{ c.credits }} cr)</option>{% endfor %}</select></div>
+      <div><label for="semester">Semester</label><select id="semester" name="semester">{% for s in SEMESTERS %}<option>{{ s }}</option>{% endfor %}</select></div>
+      <div><label for="year">Year</label><input id="year" name="year" type="number" min="2000" max="2100" value="{{ this_year }}" required></div>
+      <div><label for="section">Section</label><input id="section" name="section" value="01" maxlength="10" required></div>
+      <div><label for="capacity">Seats ({{ CAPACITY_MIN }}–{{ CAPACITY_MAX }})</label><input id="capacity" name="capacity" type="number" min="{{ CAPACITY_MIN }}" max="{{ CAPACITY_MAX }}" value="{{ CAPACITY_MAX }}" required></div>
+      <div><button class="btn" type="submit">Open course</button></div>
+    </div>
+  </form>
+</details>
+
+<nav class="tabs" aria-label="Filter">
+  {% for key, label in [('active','Active'),('archived','Archived'),('all','All')] %}
+  <a class="{{ 'on' if show == key }}" href="{{ url_for('courses.teacher_courses', show=key) }}">{{ label }}</a>{% endfor %}
+</nav>
+
+{% for c in courses %}
+<article class="card">
+  <div class="row spread">
+    <div><b>{{ c.code }} · {{ c.title }}</b> {% if c.is_archived %}<span class="pill warn">Archived</span>{% endif %}<br>
+      <span class="small muted">{{ offering(c) }} · {{ c.credits }} credits</span></div>
+    <div style="min-width:170px">{{ seat_bar(c.taken, c.capacity) }}</div>
+  </div>
+  <div class="row" style="margin-top:.6rem">
+    <a class="btn ghost sm" href="{{ url_for('courses.teacher_students', course_id=c.course_id) }}">Students</a>
+    <a class="btn ghost sm" href="{{ url_for('courses.teacher_assistants', course_id=c.course_id) }}">Assistants</a>
+    <a class="btn ghost sm" href="{{ url_for('courses.teacher_modules', course_id=c.course_id) }}">Modules</a>
+    <a class="btn ghost sm" href="{{ url_for('courses.teacher_resources', course_id=c.course_id) }}">Resources</a>
+    <span class="grow"></span>
+    <a class="btn ghost sm" href="{{ url_for('courses.teacher_courses', show=show, edit=c.course_id) }}#edit-{{ c.course_id }}">Edit</a>
+    <form method="post" action="{{ url_for('courses.archive_course', course_id=c.course_id) }}"
+          {% if not c.is_archived %}onsubmit="return confirm('Archive {{ c.code }}? Enrolled students keep their access, but no one new can join.')"{% endif %}>
+      {{ csrf() }}<input type="hidden" name="action" value="{{ 'restore' if c.is_archived else 'archive' }}">
+      <button class="btn sm {{ 'ghost' if c.is_archived else 'danger' }}" type="submit">{{ 'Restore' if c.is_archived else 'Archive' }}</button></form>
+  </div>
+  {% if editing == c.course_id %}
+  <form id="edit-{{ c.course_id }}" method="post" action="{{ url_for('courses.edit_course', course_id=c.course_id) }}" style="margin-top:1rem">{{ csrf() }}
+    <div class="form-grid">
+      <div><label>Semester</label><select name="semester">{% for s in SEMESTERS %}<option {{ 'selected' if s == c.semester }}>{{ s }}</option>{% endfor %}</select></div>
+      <div><label>Year</label><input name="year" type="number" min="2000" max="2100" value="{{ c.year }}" required></div>
+      <div><label>Section</label><input name="section" value="{{ c.section }}" maxlength="10" required></div>
+      <div><label>Seats (min {{ [CAPACITY_MIN, c.top_seat, c.taken]|max }})</label><input name="capacity" type="number" min="{{ CAPACITY_MIN }}" max="{{ CAPACITY_MAX }}" value="{{ c.capacity }}" required></div>
+      <div class="row"><button class="btn" type="submit">Save</button>
+        <a class="btn ghost" href="{{ url_for('courses.teacher_courses', show=show) }}">Cancel</a></div>
+    </div>
+  </form>
+  {% endif %}
+</article>
+{% else %}<div class="card empty">No courses to show here.</div>{% endfor %}
+{% endblock %}

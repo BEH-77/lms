@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import offering with context %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<h1>Welcome back, {{ user.first_name }}</h1>
+<p class="sub">{% if active_count %}You're enrolled in {{ active_count }} course{{ 's' if active_count != 1 }} this term.{% else %}You're not enrolled in any course yet - the catalog is a good place to start.{% endif %}</p>
+
+<div class="row spread"><h2>My courses</h2><a class="btn ghost sm" href="{{ url_for('courses.student_courses') }}">Browse the catalog</a></div>
+{% if enrolled %}
+<div class="grid">
+  {% for c in enrolled %}
+  <article class="card">
+    <div class="row spread"><b>{{ c.code }}</b>
+      <span class="pill {{ 'ok' if c.status == 'Enrolled' }}">{{ c.status }}</span></div>
+    <a href="{{ url_for('courses.course_page', course_id=c.course_id) }}"><b>{{ c.title }}</b></a>
+    <span class="small muted">{{ offering(c) }} · {{ c.teacher_name }}</span>
+    <span class="small muted">{{ c.modules }} modules · {{ c.resources }} resources · seat {{ c.seat_number }}</span>
+    {% if c.final_grade is not none %}<span class="small">Final grade: <b>{{ c.final_grade }}</b></span>{% endif %}
+    {% if c.is_archived %}<span class="pill warn">Archived</span>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}<div class="card empty">No courses yet. <a href="{{ url_for('courses.student_courses') }}">Find your first course</a>.</div>{% endif %}
+
+<h2 style="margin-top:1.5rem">Coming up</h2>
+<div class="card">
+  {% if upcoming %}
+  <ul class="clean">{% for a in upcoming %}
+    <li class="row spread"><span><b>{{ a.title }}</b> <span class="pill">{{ a.type }}</span><br>
+      <a class="small" href="{{ url_for('courses.course_page', course_id=a.course_id) }}">{{ a.code }}</a></span>
+      <span class="small muted">Due {{ a.due_at[:16] }} · {{ a.maximum_score|round(0)|int }} pts</span></li>
+  {% endfor %}</ul>
+  {% else %}<p class="muted" style="margin:0">Nothing due right now. Enjoy the breathing room.</p>{% endif %}
+</div>
+
+{% if assistant_roles %}
+<h2 style="margin-top:1.5rem">Where you're helping</h2>
+<div class="card"><ul class="clean">{% for r in assistant_roles %}
+  <li class="row spread"><span><a href="{{ url_for('courses.course_page', course_id=r.course_id) }}"><b>{{ r.code }}</b> {{ r.title }}</a></span>
+  <span class="small muted">{{ r.job_type }} · from {{ r.start_date }}{% if r.end_date %} to {{ r.end_date }}{% endif %}</span></li>
+{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

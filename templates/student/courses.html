@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import offering, seat_bar, csrf with context %}
+{% block title %}Course catalog{% endblock %}
+{% block content %}
+<h1>Course catalog</h1>
+<p class="sub">{{ total }} open course{{ 's' if total != 1 }}. Seats are given out in order, so join early.</p>
+
+<form class="card form-grid" method="get" role="search">
+  <div><label for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Course code, title or teacher"></div>
+  <div><label for="semester">Semester</label>
+    <select id="semester" name="semester"><option value="">All</option>
+      {% for s in SEMESTERS %}<option {{ 'selected' if s == semester }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><button class="btn" type="submit">Search</button></div>
+</form>
+
+{% if courses %}
+<div class="grid">
+{% for c in courses %}
+  {% set left = c.capacity - c.taken %}
+  <article class="card">
+    <div class="row spread"><b>{{ c.code }}</b><span class="small muted">{{ c.credits }} credits</span></div>
+    <b>{{ c.title }}</b>
+    <span class="small muted">{{ offering(c) }}</span>
+    <span class="small muted">{{ c.teacher_name }}</span>
+    <p class="small" style="margin:.2rem 0">{{ c.description }}</p>
+    <div style="margin-top:auto">{{ seat_bar(c.taken, c.capacity) }}</div>
+    {% if c.is_enrolled %}
+      <a class="btn ghost" href="{{ url_for('courses.course_page', course_id=c.course_id) }}">You're enrolled · Open course</a>
+    {% elif c.is_assistant %}
+      <span class="pill">You assist in this course</span>
+    {% elif left <= 0 %}
+      <button class="btn" disabled>Course full</button>
+    {% else %}
+      <form method="post" action="{{ url_for('courses.enroll', course_id=c.course_id) }}">{{ csrf() }}
+        <button class="btn" type="submit">Enroll · {{ left }} seat{{ 's' if left != 1 }} left</button></form>
+    {% endif %}
+  </article>
+{% endfor %}
+</div>
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a class="btn ghost sm" href="{{ url_for('courses.student_courses', q=q, semester=semester, page=page-1) }}">← Previous</a>{% endif %}
+  <span class="muted small">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost sm" href="{{ url_for('courses.student_courses', q=q, semester=semester, page=page+1) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}<div class="card empty">No courses match your search.</div>{% endif %}
+{% endblock %}

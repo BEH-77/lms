@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import seat_bar, teacher_tabs, csrf with context %}
+{% block title %}Students · {{ course.code }}{% endblock %}
+{% block content %}
+{{ teacher_tabs(course, 'students') }}
+<div class="card row spread">
+  <div>{{ seat_bar(seats.taken, course.capacity) }}<br><span class="small muted">{{ seats.left }} seat{{ 's' if seats.left != 1 }} still open</span></div>
+  <form class="row" method="get" role="search"><input name="q" value="{{ q }}" placeholder="Name, student number or email" aria-label="Search students" style="width:260px">
+    <button class="btn" type="submit">Search</button>{% if q %}<a class="btn ghost" href="{{ url_for('courses.teacher_students', course_id=course.course_id) }}">Clear</a>{% endif %}</form>
+</div>
+<div class="card table-wrap">
+{% if roster %}
+<table>
+  <thead><tr><th>Seat</th><th>Student</th><th>Major</th><th>Joined</th><th>Status</th><th>Final grade</th><th></th></tr></thead>
+  <tbody>
+  {% for s in roster %}
+  <tr>
+    <td>{{ s.seat_number }}</td>
+    <td><b>{{ s.per_fname }} {{ s.per_lname }}</b><br><span class="small muted">{{ s.student_number }} · {{ s.email }}</span></td>
+    <td>{{ s.std_major or '-' }}</td>
+    <td>{{ s.enrollment_date }}</td>
+    <td colspan="2">
+      <form class="row" method="post" action="{{ url_for('courses.update_enrollment', course_id=course.course_id, enrollment_id=s.enrollment_id) }}">{{ csrf() }}
+        <select name="status" aria-label="Status" style="width:auto">{% for st in ENROLLMENT_STATUSES %}<option {{ 'selected' if st == s.status }}>{{ st }}</option>{% endfor %}</select>
+        <input name="final_grade" value="{{ s.final_grade if s.final_grade is not none else '' }}" placeholder="0-100" aria-label="Final grade" style="width:80px" inputmode="decimal">
+        <button class="btn ghost sm" type="submit">Save</button>
+      </form></td>
+    <td>
+      <form method="post" action="{{ url_for('courses.remove_enrollment', course_id=course.course_id, enrollment_id=s.enrollment_id) }}"
+            onsubmit="return confirm('Remove {{ s.per_fname }} {{ s.per_lname }} from {{ course.code }}?')">{{ csrf() }}
+        <button class="btn danger sm" type="submit" {{ 'disabled title="Has submitted work"' if s.submissions }}>Remove</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">{{ 'No student matches that search.' if q else 'No one has enrolled yet.' }}</p>{% endif %}
+</div>
+{% endblock %}
